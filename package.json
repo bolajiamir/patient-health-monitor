@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "postinstall": "prisma generate",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,7 +11,8 @@
     "lint": "eslint",
     "db:test:migrate": "dotenv -e .env.test -- prisma migrate deploy",
     "db:test:reset" : "dotenv -e .env.test -- prisma migrate reset --force",
-    "test" : "npm run db:test:migrate && vitest run"
+    "test" : "npm run db:test:migrate && vitest run",
+    "vercel-build": "if [\"$VERCEL_ENV\" = \"production\" ]; then prisma migrate deploy; fi && next build"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

@@ -1,7 +1,9 @@
 import 'dotenv/config'
 
 // Refuse to run if the tests are pointed at anything but a database named *_test.
+delete process.env.DATABASE_URL_POOLED 
 const url = process.env.DATABASE_URL
+
 if (!url) throw new Error('DATABASE_URL is not set. Did .env.test load?')
 
 const dbName = new URL(url).pathname.slice(1)
