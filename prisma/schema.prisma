@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+  output = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ENUMS 
+
+enum Role {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum AppointmentStatus {
+  Pending
+  Confirmed
+  Completed
+  Cancelled 
+}
+
+enum HealthStatus {
+  Normal
+  Warning
+  Critical
+}
+
+enum AlertSeverity {
+  Low
+  Medium
+  High
+  Critical
+}
+
+enum AlertStatus {
+  Open
+  Acknowledged
+  Resolved
+}
+
+enum AlertSource {
+  PatientReported
+  AutoCritical 
+}
+
+enum AuditAction {
+  RecordsViewed
+  DoctorCreated
+  UserDeactivated
+  UserReactivated
+  PasswordReset 
+}
+
+// Identity Schema
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  email String @unique
+  passwordHash String @map("password_hash")
+  role Role
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  patient Patient?
+  doctor Doctor?
+  admin Admin?
+
+  @@map("users")
+}
+
+
+// Profiles
+model Patient{
+  id String @id @db.Uuid
+  firstName String @map("first_name")
+  lastName String @map("last_name")
+  dateOfBirth DateTime? @map("date_of_birth") @db.Date
+  phone String?
+  address String?
+
+  user User @relation(fields: [id], references: [id], onDelete: Cascade)
+
+  healthRecords HealthRecord[]
+  appointments Appointment[]
+  alerts Alert[]
+
+  @@map("patients")
+}
+
+model Doctor {
+  id String @id @db.Uuid
+  firstName String @map("first_name")
+  lastName String @map("last_name")
+  specialty String
+
+  user User @relation(fields: [id], references: [id], onDelete: Cascade)
+
+  appointments Appointment[]
+  handledAlerts Alert[] @relation("HandledAlerts")
+
+  @@map("doctors")
+}
+
+
+model Admin {
+  id String @id @db.Uuid
+  firstName String @map("first_name")
+  lastName String @map("last_name")
+
+  user User @relation(fields: [id], references: [id], onDelete: Cascade)
+
+  @@map("admins")
+}
+
+model Appointment {
+  id String @id @default(uuid()) @db.Uuid
+  patientId String @map("patient_id") @db.Uuid
+  doctorId String @map("doctor_id") @db.Uuid
+  appointmentDateTime DateTime @map("appointment_datetime")
+  reasonsForVisit String @map("reasons_for_visit")
+  status AppointmentStatus @default(Pending)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, patientId, status])
+  @@index([patientId, appointmentDateTime])
+  @@map("appointments")
+  }
+
+  model HealthRecord {
+    id String @id @default(uuid()) @db.Uuid
+    patientId String @map("patient_id") @db.Uuid
+    systolic Int
+    diastolic Int
+    heartRate Int @map("heart_rate")
+    temperature Float
+    recordedAt DateTime @map("recorded_at")
+    status HealthStatus @default(Normal)
+    createdAt DateTime @default(now()) @map("created_at")
+
+    patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+    alert Alert? 
+
+    @@index([patientId, recordedAt(sort: Desc)])
+    @@map("health_records")
+  }
+
+
+  
+model Alert {
+  id String @id @default(uuid()) @db.Uuid
+  patientId String @map("patient_id") @db.Uuid
+  message String
+  severity AlertSeverity @default(Medium)
+  status AlertStatus @default(Open)
+
+  source AlertSource @default(PatientReported)
+  healthRecordId  String?       @unique @map("health_record_id") @db.Uuid
+
+  occurenceCount Int @default(1) @map("occurence_count")
+  lastOccuredAt DateTime @default(now()) @map("last_occured_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  handledById String? @map("handled_by_id") @db.Uuid
+  handledAt DateTime? @map("handled_at")
+  resolvedAt DateTime? @map("resolved_at")
+
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  handledBy Doctor? @relation("HandledAlerts", fields: [handledById], references: [id], onDelete: SetNull)
+  healthRecord HealthRecord? @relation(fields: [healthRecordId], references: [id], onDelete: SetNull)
+
+  @@index([patientId, status])
+  @@index([status, createdAt])
+  @@map("alerts")
+}
+
+model AuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  actorRole Role @map("actor_role")
+  action AuditAction
+  subjectId String @map("subject_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([subjectId, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
