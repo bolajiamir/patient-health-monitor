@@ -42,11 +42,14 @@ export async function createHealthRecordForSelf(input: VitalsInput) {
 export async function listMyRecentReadings(count: number) {
     const viewer = await requireRole('PATIENT')
 
-    return db.healthRecord.findMany({
+    let record = await db.healthRecord.findMany({
         take: count,
         select: { id: true, diastolic: true, systolic: true, temperature: true, heartRate: true, recordedAt: true, status: true },
         orderBy: { recordedAt: 'desc' },
         where: { id: viewer.userId },
 
     })
+
+    let rx = record.map((r) => { return { ...r, recordedAt: r.recordedAt.toISOString() } })
+    return rx
 }

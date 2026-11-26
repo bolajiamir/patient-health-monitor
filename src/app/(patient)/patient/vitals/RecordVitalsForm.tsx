@@ -4,7 +4,7 @@ import { recordVitalsAction, type VitalsState } from './actions'
 import { SubmitButton } from '@/components/forms/SubmitButton'
 import { FormMessage, FieldError } from '@/components/forms/messages'
 import { Badge, healthTone } from '@/components/dashboard/Badge'
-import { HealthStatus } from '@prisma/client'
+import { HealthStatus } from '@/generated/prisma/client'
 
 const FIELDS = [
     { name: 'systolic', label: 'Systolic (top number)', unit: 'mmHg', min: 50, max: 260, step: 1 },
@@ -18,7 +18,7 @@ const INPUT = 'w-full rounded border p-2 text-sm'
 export function RecordVitalsForm() {
     const [state, action] = useActionState<VitalsState, FormData>(recordVitalsAction, { ok: false })
     const errors = state.fieldErrors ?? {}
-    const status: HealthStatus = state.status
+    const status: HealthStatus = state.status as HealthStatus
     const v = state.values
 
     return (
